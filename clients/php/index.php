@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (preg_match_all('/./us', $text) > 5000) {
         $error = 'Please keep your text under 5,000 characters.';
     } else {
-        $url = 'http://192.168.1.4:8080/DarijaTranslator/api/translator/translate';
+        $url = 'http://localhost:8080/DarijaTranslator/api/translator/translate';
         $payload = json_encode(['text' => $text], JSON_UNESCAPED_UNICODE);
 
         if ($payload === false) {

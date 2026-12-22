@@ -14,7 +14,7 @@ function createSpeechControls({ input, translate, microphone, stop, status }) {
     current.lang = 'en-US'; current.interimResults = false; current.continuous = false;
     microphone.disabled = true;
     let transcript = '', failed = false;
-    current.onstart = () => { if (recognition === current) say('Listening in English? Select Stop to cancel.'); };
+    current.onstart = () => { if (recognition === current) say('Listening in English… Select Stop to cancel.'); };
     current.onresult = e => { if (recognition === current) transcript = Array.from(e.results).map(r => r[0].transcript).join(' ').trim(); };
     current.onerror = e => { if (recognition === current) { failed = true; say(`Microphone error (${e.error}). Check permission and connection, or type English.`); } };
     current.onend = () => {
@@ -24,7 +24,7 @@ function createSpeechControls({ input, translate, microphone, stop, status }) {
       if (!transcript) return say('No English speech recognized. Try again.');
       if (input.maxLength > 0 && transcript.length > input.maxLength) return say('Speech is too long. Use a shorter phrase.');
       input.value = transcript; input.dispatchEvent(new Event('input', { bubbles: true }));
-      say('English recognized. Translating?'); translate();
+      say('English recognized. Translating…'); translate();
     };
     try { current.start(); } catch { cancel(); say('Cannot start microphone. Check permissions; use HTTPS or localhost.'); }
   });

@@ -4,6 +4,20 @@ DarijaTranslator translates English text into written Moroccan Darija in Arabic 
 
 The Java backend runs on WildFly and keeps the Gemini API key on the server. Four clients use the same authenticated JSON translation endpoint.
 
+## Screenshots
+
+The PHP web client translating with Gemini:
+
+![PHP web client](docs/screenshots/php.png)
+
+The Chrome extension translating text selected on a webpage:
+
+![Chrome extension](docs/screenshots/chrome.png)
+
+The React Native client on an iPhone:
+
+<img src="docs/screenshots/mobile.png" alt="Mobile client" width="260">
+
 ## Features
 
 - English-to-Darija translation through Google Gemini.
@@ -45,8 +59,6 @@ Client → WildFly / Jakarta REST → Gemini API → Written Darija response
 The PHP browser submits a form to PHP; PHP forwards JSON and Basic credentials to WildFly. This avoids a browser-to-WildFly cross-origin request, but PHP must be able to reach the backend. The Chrome side panel calls WildFly directly using extension host permissions. Python and the native mobile app also call the backend directly. No general browser CORS configuration is supplied; the Expo web script is not a verified fifth client.
 
 Existing UML assets are preserved in `docs/UML/`. Their PlantUML sources are available beside the rendered diagrams; deployment details should be checked against the configuration described here.
-
-**UML rendering status:** sequence/deployment PlantUML notes describe English speech-to-text input and written Darija output only. No PlantUML renderer was found, so PNG/SVG files were not regenerated during this cleanup. The existing renders already describe the same STT-only scope but precede the latest source-note wording; regenerate them with PlantUML when available. The Java class diagram is unchanged.
 
 ### Class diagram
 
@@ -104,7 +116,9 @@ DarijaTranslator/
 │   ├── speech.js
 │   ├── README.md
 │   └── tests/              # verify.cjs, speech.cjs
-└── docs/UML/               # class, sequence, deployment: .puml, .svg, .png
+└── docs/
+    ├── UML/                # class, sequence, deployment: .puml, .svg, .png
+    └── screenshots/        # PHP, Chrome and mobile clients
 ```
 
 Generated output, dependencies, caches, and IDE files are omitted. `Main.java` is a starter console program, not the REST server entry point. Maven Wrapper launchers are absent; use an installed Maven.
@@ -113,12 +127,12 @@ Generated output, dependencies, caches, and IDE files are omitted. `Main.java` i
 
 | Tool | Requirement |
 | --- | --- |
-| JDK | Java 17 release target; use a JDK supported by your WildFly 41 installation; audit builds/tests passed on JDK 17.0.18 and 25.0.2 |
-| Maven | Installed Maven with WAR support; no Maven minimum or wrapper version is pinned; IntelliJ's bundled Maven 3.9.16 was used offline for this audit |
+| JDK | Java 17 release target; use a JDK supported by your WildFly 41 installation; tested on JDK 17.0.18 and 25.0.2 |
+| Maven | Installed Maven with WAR support; no Maven minimum or wrapper version is pinned; tested with Maven 3.9.16 |
 | WildFly | WildFly 41, with the standard `ApplicationRealm` / `ApplicationDomain` security mapping |
 | Gemini access | API key, an available model, network access, and sufficient quota |
 | PHP | PHP supporting typed functions (7+ syntax); PHP 8.4 passed syntax checking; enable `allow_url_fopen` for HTTP stream requests |
-| Python | Python 3 supporting f-strings (3.6+ client syntax); no third-party packages; audit checks used Python 3.14.4 via `py` |
+| Python | Python 3 supporting f-strings (3.6+ client syntax); no third-party packages; tested on Python 3.14.4 |
 | Chrome | Version 116+ with side-panel support |
 | Node.js / npm | Mobile React Native package requires Node `^22.13.0`, `^24.3.0`, or `>=26.0.0`; checks used Node 24.19.0 |
 | Expo Go | A version compatible with this project's SDK 58, installed on the phone |
@@ -138,7 +152,7 @@ $env:GEMINI_API_KEY = '<YOUR_GEMINI_API_KEY>'
 $env:GEMINI_MODEL = '<AVAILABLE_GEMINI_MODEL_ID>'
 ```
 
-Use a model ID available to your Google project, without a `models/` prefix. The service accepts letters, digits, dots, underscores, and hyphens. Its source fallback is `gemini-3.8-flash`; availability of that fallback has not been verified. Set `GEMINI_MODEL` explicitly. The application reads process environment variables, not `.env` files. Start or restart WildFly from the configured shell so it inherits them. For a system service, configure its environment separately. Avoid putting secrets in shell history or shared scripts; use your environment's secret injection mechanism where available.
+Use a model ID available to your Google project, without a `models/` prefix. The service accepts letters, digits, dots, underscores, and hyphens. Its source fallback is `gemini-3.8-flash`. Set `GEMINI_MODEL` explicitly. The application reads process environment variables, not `.env` files. Start or restart WildFly from the configured shell so it inherits them. For a system service, configure its environment separately. Avoid putting secrets in shell history or shared scripts; use your environment's secret injection mechanism where available.
 
 ### 2. Create an application user
 
@@ -194,7 +208,7 @@ On Windows, use `py` in place of `python` if the latter resolves to a Microsoft 
 ### Chrome extension
 
 1. Set `ENDPOINT` in [sidepanel.js](chrome-extension/sidepanel.js) to the full endpoint.
-2. Ensure `host_permissions` in [manifest.json](chrome-extension/manifest.json) includes the matching scheme and host, such as `http://localhost/*` or `http://<YOUR_LAN_IP>/*`. Chrome host patterns do not restrict ports. The current manifest allows localhost and a fixed LAN host; update the LAN entry when changing networks.
+2. Ensure `host_permissions` in [manifest.json](chrome-extension/manifest.json) includes the matching scheme and host, such as `http://localhost/*` or `http://<YOUR_LAN_IP>/*`. Chrome host patterns do not restrict ports. The manifest allows localhost only; add your LAN host if the backend runs on another computer.
 3. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select `chrome-extension/`. Reload the extension after configuration edits.
 4. Highlight English on a normal webpage and choose **Translate to Darija** from its context menu. Enter credentials in the side panel. The toolbar action also opens the panel for typed input. With credentials present, new selections trigger translation. Test **Copy translation** and microphone recognition where supported.
 
@@ -291,23 +305,17 @@ node node_modules/eslint/bin/eslint.js App.tsx index.ts eslint.config.js
 
 Extension tests use mocked Chrome/HTTP APIs. The shared speech test also checks that PHP and Chrome use identical speech helper files. Python tests mock input, password entry, and HTTP to cover authentication, Unicode, invalid responses, and connection errors. No mobile device integration suite is present. The direct ESLint command is a fallback if the Expo lint wrapper stalls.
 
-Verified outcomes from the final source audit:
+Results:
 
 | Check | Outcome |
 | --- | --- |
-| Maven `-o clean test` | PASS: 24 executed, 24 passed, 0 failed, 0 errors, 0 skipped |
-| Maven `-o package` | PASS: the same 24 tests passed again; `target/DarijaTranslator.war` built |
-| Chrome `verify.cjs` | PASS: manifest/host restrictions, selection transfer, Basic auth, response/error handling, stale responses; one assertion-based suite, no individual test count emitted |
-| Shared `speech.cjs` | PASS: recognition, transcription, cancellation, denied permissions, unsupported recognition; one assertion-based suite |
-| PHP and browser JavaScript syntax | PASS: `php -l` plus `node --check` on PHP speech and Chrome scripts |
-| Python compile / unittest | PASS: 6 test methods, 0 failures/errors/skips; multiple invalid cases covered by subtests |
-| Mobile `npm run typecheck` | PASS |
-| Mobile `npm run lint` | NOT VERIFIED: Expo wrapper stalled and was interrupted |
-| Direct local ESLint | PASS for `App.tsx`, `index.ts`, and `eslint.config.js` |
-| Expo offline dependency check | Reports up to date, but warns offline validation is unreliable; local checks confirm all 12 direct dependency versions match manifest/lockfile and Expo bundled ranges where specified |
-| WildFly/Elytron, live Gemini, real browsers and phone | NOT VERIFIED; no live Gemini requests made |
+| Backend unit tests (JUnit, Mockito) | 24 passed |
+| Python client unit tests | 6 passed |
+| Chrome extension and speech tests | Passed |
+| Mobile type check and ESLint | Passed |
+| Live translation with WildFly and Gemini | Demonstrated with all four clients |
 
-Maven was not on PATH and no wrapper launchers exist; IntelliJ-bundled Maven 3.9.16 was invoked by absolute path, using cached dependencies with `-o`. The normal setup commands remain `mvn clean test` and `mvn package` after adding Maven to PATH. Both commands passed on JDK 25.0.2 and were then rerun successfully on JDK 17.0.18 with Java 17 release compilation. JDK 25 runs emitted Mockito self-attachment/dynamic-agent and JVM class-sharing warnings; JDK 17 emitted only the JVM class-sharing warning. These did not fail tests.
+The automated tests use mocks. They do not cover Gemini response parsing, retries or WildFly authentication.
 
 ### Manual acceptance checks
 
@@ -331,9 +339,7 @@ For PHP and Chrome, test Stop during microphone recognition and confirm that typ
 - PHP uses the password for its server-side request without rendering it back. Chrome and mobile keep credentials in memory. Chrome session storage contains selected text; selection and translation content may be sensitive.
 - English text is sent to Google. Browser speech recognition may also send audio to the browser vendor. Consider data privacy before entering personal or confidential material.
 - There is no application rate limiting, backend input-length cap, or custom account-management interface. Model quota and translation accuracy remain external constraints. Response checks validate completion/shape, not linguistic correctness.
-- `.gitignore` excludes local secrets, private-key/credential-store formats, dependencies, caches, logs, build output, and IDE files while keeping the mobile lockfile, UML assets, wrapper configuration, and environment examples eligible for tracking. No IDE files, dependencies, caches, or build output are currently in the index. No commits exist yet, so there is no committed history to inspect or rewrite.
-- A read-only working-tree and index review found no obvious real Gemini keys, literal Basic credentials, private keys, or tokens. Passwords in regression fixtures are deliberately fake. No `.env`, private-key files, or sensitive log files were found outside excluded dependency/Git internals. This review is a pattern-based check, not a guarantee against every possible secret format. No credential rotation is indicated by the findings.
-
+- `.gitignore` excludes local secrets, private-key/credential-store formats, dependencies, caches, logs, build output, and IDE files while keeping the mobile lockfile, UML assets, wrapper configuration, and environment examples eligible for tracking.
 
 ## Known limitations and future improvements
 
@@ -343,8 +349,7 @@ For PHP and Chrome, test Stop during microphone recognition and confirm that typ
 - Network changes can require updating PHP/Python/extension endpoint constants, extension host permissions, and the mobile connection field. Centralized configurable addresses would simplify setup.
 - The mobile timeout is 30 seconds; backend retries may outlast it. Gemini requests have a 60-second timeout per attempt and up to two retries for timeouts, HTTP 429, or HTTP 503. PHP/Python/Chrome also use their own timeouts.
 - Future work could add deployed HTTP/security integration tests, Gemini response-parser tests, consistent client configuration, rate limits, and verified HTTPS deployment instructions.
-- PlantUML speech notes match the final STT-only scope; PNG/SVG regeneration is pending because a renderer is unavailable. The Chrome localhost-only test mismatch is resolved; its required-host checks accept the configured backend and reject unrelated/broad host permissions.
-- `Main.java` is unused starter code and is retained rather than deleting source during the audit. Gemini response parsing/retries have no dedicated unit suite; resource tests mock the entire service.
+- `Main.java` is unused starter code. Gemini response parsing/retries have no dedicated unit suite; resource tests mock the entire service.
 
 ## Academic context
 

@@ -5,7 +5,7 @@ import json
 import urllib.request
 import urllib.error
 
-URL = "http://192.168.1.4:8080/DarijaTranslator/api/translator/translate"
+URL = "http://localhost:8080/DarijaTranslator/api/translator/translate"
 
 
 def main():

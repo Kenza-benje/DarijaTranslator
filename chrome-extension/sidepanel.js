@@ -1,4 +1,4 @@
-const ENDPOINT = "http://192.168.1.4:8080/DarijaTranslator/api/translator/translate";
+const ENDPOINT = "http://localhost:8080/DarijaTranslator/api/translator/translate";
 const byId = (id) => document.getElementById(id);
 const english = byId("english");
 const result = byId("result");
